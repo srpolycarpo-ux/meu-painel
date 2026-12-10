@@ -152,6 +152,14 @@ nav a.plus b{color:var(--acc);font-size:12px}
 #toast button{font:inherit;font-weight:800;border:0;background:none;color:var(--bg);text-decoration:underline;min-height:40px;padding:0 6px;cursor:pointer}
 @media (prefers-reduced-motion:reduce){#toast{transition:none}}
 .scroll{overflow-x:auto}
+.pi{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--line);align-items:flex-start}
+.pi:first-of-type{border-top:0}
+.pi input{width:28px;height:28px;min-height:0;margin:2px 0 0;flex:none;accent-color:var(--acc)}
+.pi .tx{flex:1}.pi .tx small{color:var(--mute);font-weight:600;white-space:nowrap}
+.pi .tx div{font-size:15px;color:var(--mute)}
+.pi.feito .tx{opacity:.5;text-decoration:line-through}
+.lk{font:inherit;font-size:14px;font-weight:700;color:var(--acc);background:var(--accbg);border:0;border-radius:10px;min-height:40px;padding:0 12px;cursor:pointer;flex:none}
+select{font:inherit;font-size:17px;width:100%;min-height:48px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);margin-top:6px}
 @media (max-width:380px){.minis{grid-template-columns:minmax(0,1fr)}.seg button{font-size:13px}}
 </style>
 </head>
@@ -188,7 +196,9 @@ const erf=x=>{const s=Math.sign(x);x=Math.abs(x);const t=1/(1+.3275911*x);return
 const Phi=z=>.5*(1+erf(z/Math.SQRT2));
 
 /* ---------- dados fixos ---------- */
-const MATS=['Português','Matemática','Raciocínio Lógico','Informática','Legislação Municipal','Conhecimentos Específicos','Noções de Direito'];
+const BASE=['Português','Matemática','Raciocínio Lógico','Informática','Legislação Municipal','Conhecimentos Específicos','Noções de Direito'];
+const MATS=[...BASE],PAI={};
+const PAL=['#6b7cff','#ff8a3d','#00a3a3','#d14d9b','#7a9a01','#8d6e63','#5c6bc0'];
 const SH={'Português':'Português','Matemática':'Matemática','Raciocínio Lógico':'Racioc. Lógico','Informática':'Informática','Legislação Municipal':'Legisl. Municipal','Conhecimentos Específicos':'Específicos','Noções de Direito':'Direito'};
 const COL={'Português':'#2f6bff','Matemática':'#e0632b','Raciocínio Lógico':'#9b59d0','Informática':'#0b9aa8','Legislação Municipal':'#c2185b','Conhecimentos Específicos':'#18a058','Noções de Direito':'#a07800'};
 const SUG={'Português':['Interpretação de texto','Crase','Concordância','Regência','Pontuação','Colocação pronominal'],'Matemática':['Porcentagem','Regra de três','Frações','Equações do 1º grau','Juros simples'],'Raciocínio Lógico':['Sequências','Proposições','Diagramas lógicos','Problemas de contagem'],'Informática':['Windows','Word e Excel','Internet e e-mail','Segurança da informação'],'Legislação Municipal':['Lei Orgânica','Estatuto dos servidores'],'Conhecimentos Específicos':['Estatuto Geral das Guardas (Lei 13.022)','Constituição – art. 144','Direitos Humanos','ECA','Estatuto do Desarmamento'],'Noções de Direito':['Direito Constitucional','Direito Penal','Processo Penal','Direito Administrativo','Legislação especial']};
@@ -219,19 +229,20 @@ const TB=[
 
 /* ---------- armazenamento ---------- */
 const KEY='meu-painel-aprovacao-v1';
-const DEF=()=>({v:1,blocos:[],simulados:[],erros:[],taf:[],horas:[],cfg:{corte:{camp:38,no:30,pc:50},datas:{camp:'2027-03-21',no:'2027-01-31',pc:''},meta:250,ult:{}}});
-function norm(o){o=o&&typeof o==='object'?o:{};const n=DEF();for(const k of['blocos','simulados','erros','taf','horas'])if(Array.isArray(o[k]))n[k]=o[k].filter(x=>x&&typeof x==='object');const c=o.cfg||{};Object.assign(n.cfg.corte,c.corte||{});Object.assign(n.cfg.datas,c.datas||{});if(c.meta>0)n.cfg.meta=c.meta;n.cfg.ult=c.ult||{};for(const k of['blocos','simulados','erros','taf','horas'])for(const x of n[k])if(!x.id)x.id=uid();return n}
+const DEF=()=>({v:1,blocos:[],simulados:[],erros:[],taf:[],horas:[],plano:{},cfg:{corte:{camp:38,no:30,pc:50},datas:{camp:'2027-03-21',no:'2027-01-31',pc:''},meta:250,ult:{},mats:[],hora:'19:00',tempo:120}});
+function norm(o){o=o&&typeof o==='object'?o:{};const n=DEF();for(const k of['blocos','simulados','erros','taf','horas'])if(Array.isArray(o[k]))n[k]=o[k].filter(x=>x&&typeof x==='object');const c=o.cfg||{};Object.assign(n.cfg.corte,c.corte||{});Object.assign(n.cfg.datas,c.datas||{});if(c.meta>0)n.cfg.meta=c.meta;n.cfg.ult=c.ult||{};n.cfg.mats=Array.isArray(c.mats)?c.mats.filter(x=>x&&x.n):[];if(/^\d\d:\d\d$/.test(c.hora||''))n.cfg.hora=c.hora;if(c.tempo>0)n.cfg.tempo=c.tempo;if(o.plano&&typeof o.plano==='object')n.plano=o.plano;for(const k of['blocos','simulados','erros','taf','horas'])for(const x of n[k])if(!x.id)x.id=uid();return n}
 let D;try{D=norm(JSON.parse(localStorage.getItem(KEY)))}catch(e){D=norm(null)}
+function syncMats(){MATS.length=BASE.length;for(const k in PAI)delete PAI[k];D.cfg.mats.forEach((x,i)=>{MATS.push(x.n);PAI[x.n]=x.pai||'';SH[x.n]=x.n.length>18?x.n.slice(0,17)+'…':x.n;COL[x.n]=PAL[i%PAL.length]})}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){toast('Não consegui salvar neste aparelho. Exporte um backup em Ajustes.')}}
 
 /* ---------- cálculos ---------- */
-function obs(){const o=[];for(const b of D.blocos)o.push({m:b.m,a:Math.max(0,(b.ac||0)-(b.ch||0)),t:b.f||0,d:b.d,sim:0,banca:b.banca,as:b.as});for(const s of D.simulados){const c=CONC[s.c];for(const r of s.res||[])o.push({m:r.m,a:r.a,t:r.t,d:s.d,sim:1,banca:c?c.banca:''})}return o.filter(x=>x.t>0&&x.d)}
+function obs(){const o=[];for(const b of D.blocos)o.push({m:b.m,mp:PAI[b.m]||b.m,a:Math.max(0,(b.ac||0)-(b.ch||0)),t:b.f||0,d:b.d,sim:0,banca:b.banca,as:b.as});for(const s of D.simulados){const c=CONC[s.c];for(const r of s.res||[])o.push({m:r.m,mp:r.m,a:r.a,t:r.t,d:s.d,sim:1,banca:c?c.banca:''})}return o.filter(x=>x.t>0&&x.d)}
 function acc(O,from,to,m){let a=0,t=0;for(const x of O)if(x.d>=from&&x.d<=to&&(!m||x.m===m)){a+=x.a;t+=x.t}return{a,t,p:t?a/t:null}}
-function secAcc(c,s,asOf,O){let wa=0,wt=0,w2=0;for(const x of O){if(x.d>asOf)continue;const i=s.src.indexOf(x.m);if(i<0)continue;const age=diffD(x.d,asOf);if(age>90)continue;const w=(age<=14?1:age<=30?.5:age<=60?.25:.1)*(x.sim?2:1)*(i===0||s.eq?1:.5)*(x.banca===c.banca?1:.8);wa+=w*x.a;wt+=w*x.t;w2+=w*w*x.t}return wt?{p:wa/wt,n:wt*wt/w2}:null}
+function secAcc(c,s,asOf,O){let wa=0,wt=0,w2=0;for(const x of O){if(x.d>asOf)continue;const i=s.src.indexOf(x.mp);if(i<0)continue;const age=diffD(x.d,asOf);if(age>90)continue;const w=(age<=14?1:age<=30?.5:age<=60?.25:.1)*(x.sim?2:1)*(i===0||s.eq?1:.5)*(x.banca===c.banca?1:.8);wa+=w*x.a;wt+=w*x.t;w2+=w*w*x.t}return wt?{p:wa/wt,n:wt*wt/w2}:null}
 function proj(cid,asOf=today(),O=obs()){const c=CONC[cid];let mid=0,lo=0,hi=0,v=0,nod=[];const secs=c.secs.map(s=>{const r=secAcc(c,s,asOf,O);let p,l,h;if(!r){p=.5;l=.2;h=.8;nod.push(s.n)}else{p=r.p;const se=Math.max(.03,Math.sqrt(p*(1-p)/Math.max(r.n,1)));l=Math.max(0,p-1.64*se);h=Math.min(1,p+1.64*se)}mid+=s.q*p;lo+=s.q*l;hi+=s.q*h;v+=s.q*p*(1-p);return{...s,p,nod:!r,perda:(1-p)*s.q}});const corte=Number(D.cfg.corte[cid])||0;const sd=Math.sqrt(((hi-lo)/3.28)**2+v)||1;const ch=Math.min(.99,Math.max(.01,Phi((mid-corte+.5)/sd)));const tol=Math.max(1,c.total*.04);const st=mid-corte>=tol?'ok':mid-corte>=-tol?'warn':'bad';return{cid,c,secs,mid,lo,hi,ch,st,corte,nod,vazio:nod.length===c.secs.length}}
 const STL={ok:'Acima da meta',warn:'Na linha',bad:'Abaixo da meta'};
 function secOf(c,m){return c.secs.find(s=>s.src[0]===m)||c.secs.find(s=>s.src.includes(m))}
-function rankAss(cid,O=obs()){const c=CONC[cid],t=today(),from=addD(t,-29),g={};for(const b of D.blocos){if(b.d<from||b.d>t||!b.as)continue;const k=b.m+'|'+b.as.trim().toLowerCase();const e=g[k]||(g[k]={m:b.m,as:b.as.trim(),a:0,t:0});e.a+=Math.max(0,b.ac-(b.ch||0));e.t+=b.f}return Object.values(g).filter(e=>e.t>=5&&secOf(c,e.m)).map(e=>{const p=e.a/e.t;return{...e,p,perda:(1-p)*secOf(c,e.m).q}}).sort((a,b)=>b.perda-a.perda||b.t-a.t).slice(0,5)}
+function rankAss(cid,O=obs()){const c=CONC[cid],t=today(),from=addD(t,-29),g={};for(const b of D.blocos){if(b.d<from||b.d>t||!b.as)continue;const k=b.m+'|'+b.as.trim().toLowerCase();const e=g[k]||(g[k]={m:b.m,as:b.as.trim(),a:0,t:0});e.a+=Math.max(0,b.ac-(b.ch||0));e.t+=b.f}const so=m=>secOf(c,PAI[m]||m);return Object.values(g).filter(e=>e.t>=5&&so(e.m)).map(e=>{const p=e.a/e.t;return{...e,p,perda:(1-p)*so(e.m).q}}).sort((a,b)=>b.perda-a.perda||b.t-a.t).slice(0,5)}
 function sugM(s,banca){if(s.nod)return'Sem dados ainda: faça um bloco de 20 questões para medir.';const p=s.p;if(p<.5)return'Volte à teoria no Passo Estratégico e faça 20 questões fáceis.';if(p<.65)return'Faça 30 questões no QConcursos e releia seus ganchos desta matéria.';if(p<.8)return`Leia os Bizus e faça 20 questões ${banca} no Sistema de Questões.`;return'Manter: 10 questões a cada 3 dias.'}
 function sugA(p){return p<.5?'Revise a teoria deste assunto e anote 1 gancho.':p<.7?'Faça 15 questões só deste assunto.':'Revisão rápida com os Bizus.'}
 function tafPts(t,x){let a=t.v.slice();if(t.low){a=a.map(v=>-v);x=-x}if(x>=a[2])return 100;if(x>=a[1])return 50+50*(x-a[1])/(a[2]-a[1]);if(x>=a[0])return 20+30*(x-a[0])/(a[1]-a[0]);return Math.max(0,20-30*(a[0]-x)/(a[1]-a[0]))}
@@ -239,6 +250,19 @@ function tafNeed(t,P){const a=t.v;let v=P<=50?a[0]+(P-20)/30*(a[1]-a[0]):a[1]+(P
 const fmtV=(t,v)=>t.dec?br(v,2):Math.round(v).toLocaleString('pt-BR');
 function tafAtual(){const cur={},dt={};for(const e of[...D.taf].sort((a,b)=>a.d<b.d?-1:1))for(const t of TB)if(e[t.k]!=null&&!isNaN(e[t.k])){cur[t.k]=e[t.k];dt[t.k]=e.d}const pts=TB.map(t=>cur[t.k]==null?null:tafPts(t,cur[t.k]));const all=pts.every(p=>p!=null);return{cur,dt,pts,med:all?pts.reduce((a,b)=>a+b,0)/5:null,low:TB.filter((t,i)=>pts[i]!=null&&pts[i]<20)}}
 function dias(d){if(!d)return'sem data marcada';const n=diffD(today(),d);return n>1?`faltam ${n} dias`:n===1?'é amanhã':n===0?'é hoje':'já passou'}
+
+/* ---------- plano do dia ---------- */
+function minPorQ(){const f=addD(today(),-29);let m=0,q=0;for(const b of D.blocos)if(b.d>=f&&b.min>0){m+=b.min;q+=b.f}return q>=20?Math.min(5,Math.max(1.5,m/q)):2.5}
+function topAss(m){const f=addD(today(),-29),g={};for(const b of D.blocos){if(b.d<f||!b.as||(b.m!==m&&PAI[b.m]!==m))continue;const k=b.as.trim().toLowerCase();const e=g[k]||(g[k]={as:b.as.trim(),a:0,t:0});e.a+=Math.max(0,b.ac-(b.ch||0));e.t+=b.f}const L=Object.values(g).filter(e=>e.t>=5).sort((a,b)=>a.a/a.t-b.a/b.t);return L[0]?L[0].as:''}
+function makePlan(min){const O=obs(),t=today(),sc={},det={};
+ for(const k of CK){const d=D.cfg.datas[k],dd=d?diffD(t,d):null;if(dd!=null&&dd<0)continue;const w=dd==null?1/400:1/(dd+30);const P=proj(k,t,O);for(const s of P.secs){const ms=s.eq?s.src:[s.src[0]];for(const m of ms){sc[m]=(sc[m]||0)+w*s.perda/ms.length;if(!det[m]||w>det[m].w)det[m]={w,p:s.p,nod:s.nod,banca:P.c.banca}}}}
+ const items=[];let left=min;if(D.erros.length&&min>=45){const r=Math.max(10,Math.round(min*.1/5)*5);items.push({id:'rev',m:'',t:r,txt:'Releia seus ganchos na aba Erros.'});left-=r}
+ const n=min<=30?1:min<75?2:3,top=Object.entries(sc).sort((a,b)=>b[1]-a[1]).slice(0,n),tot=top.reduce((a,b)=>a+b[1],0)||1,mq=minPorQ();let used=0;
+ top.forEach(([m,v],i)=>{let tm=i===top.length-1?left-used:Math.max(15,Math.round(left*v/tot/5)*5);used+=tm;const d=det[m];let txt;if(d.nod||d.p<.5){const teo=Math.max(10,Math.round(tm*.4/5)*5),q=Math.max(5,Math.round((tm-teo)/mq));txt=`Teoria no Passo Estratégico (${teo} min) e depois ${q} questões.`}else{const q=Math.max(5,Math.round(tm*.85/mq));txt=`${q} questões ${d.banca} no QConcursos ou Sistema de Questões. Feche com os Bizus.`}items.push({id:'m'+i,m,as:topAss(m),t:tm,txt})});return items}
+function planCard(){const t=today();let P=D.plano[t];if(!P||!Array.isArray(P.items)){P=D.plano[t]={min:D.cfg.tempo,items:makePlan(D.cfg.tempo),done:[]};for(const k of Object.keys(D.plano))if(k<addD(t,-30))delete D.plano[k];save()}
+ const feito=P.items.filter(i=>P.done.includes(i.id)).reduce((a,i)=>a+i.t,0);
+ return`<h2>Plano de hoje</h2><section class="card"><div class="mute" style="font-size:14px;font-weight:600;margin-bottom:8px">Quanto tempo você tem hoje?</div>${chips('pt',['30','60','90','120','180','240'],String(P.min),v=>v<60?v+' min':(v/60).toLocaleString('pt-BR')+' h')}<div style="margin-top:10px">${P.items.map(i=>`<label class="pi${P.done.includes(i.id)?' feito':''}"><input type="checkbox" data-pd="${i.id}" ${P.done.includes(i.id)?'checked':''}><span class="tx"><b>${i.m?esc(SH[i.m]||i.m):'Revisão'}</b>${i.as?' · '+esc(i.as):''} <small>${i.t} min</small><div>${esc(i.txt)}</div></span>${i.m?`<button type="button" class="lk" data-lm="${esc(i.m)}">Lançar</button>`:''}</label>`).join('')}</div><div class="bar" style="margin:12px 0 6px"><i class="${feito>=P.min?'ok':'acc'}" style="width:${Math.min(100,feito/P.min*100)}%"></i></div><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:15px"><span class="mute">${feito} de ${P.min} min feitos</span><button type="button" class="lk" data-act="replan">Refazer plano</button></div><p class="fine">O plano dá mais tempo às matérias que mais tiram pontos, com peso maior para a prova mais próxima.</p></section>`}
+function gcal(){const t=today().replace(/-/g,''),[h,m]=D.cfg.hora.split(':').map(Number),e=h*60+m+30,f=(x,y)=>pad(x)+pad(y)+'00';const url=location.protocol==='https:'&&!window.claude?location.origin+location.pathname:'';return'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('Hora de estudar – Meu Painel')+'&details='+encodeURIComponent('Abra o Meu Painel e veja o plano de hoje. '+url)+`&dates=${t}T${f(h,m)}/${t}T${f(Math.floor(e/60)%24,e%60)}&ctz=America/Sao_Paulo&recur=`+encodeURIComponent('RRULE:FREQ=DAILY')}
 
 /* ---------- estado da tela ---------- */
 const F={m:null,banca:null,c:'camp',em:null,oc:'camp',ec:'camp',ef:'Todas',q:'',hide:new Set(),as:''};
@@ -263,9 +287,9 @@ function chart(el,labels,series,o){if(!el)return;const draw=()=>{const W=el.clie
 /* ---------- telas ---------- */
 function demoBar(){return[...D.blocos,...D.erros,...D.taf,...D.simulados].some(x=>x.demo)?`<div class="demo">Você está vendo dados de exemplo.<button data-act="undemo">Apagar exemplo</button></div>`:''}
 
-function vPainel(){const O=obs(),t=today(),P=proj('camp',t,O);let h=demoBar();
+function vPainel(){const O=obs(),t=today(),P=proj('camp',t,O);let h=demoBar();const nw=new Date();if(pad(nw.getHours())+':'+pad(nw.getMinutes())>=D.cfg.hora&&!D.blocos.some(b=>b.d===t))h+=`<div class="demo">Você ainda não lançou questões hoje.<a class="lk" style="display:grid;place-items:center;text-decoration:none" href="#lancar">Lançar</a></div>`;
  if(P.vazio){h+=`<section class="card hero empty"><div class="hrow"><b>GCM Campinas</b><span>${dias(D.cfg.datas.camp)}</span></div><h1 style="margin-top:18px">Lance seu primeiro bloco de questões</h1><p>Com poucos lançamentos o painel já mostra sua nota projetada, sua chance e o que estudar hoje.</p><div class="btns"><a class="btn big" href="#lancar">Lançar questões</a><button class="btn ghost" data-act="demo">Ver com dados de exemplo</button></div></section>`}
- else{const top=[...P.secs].sort((a,b)=>b.perda-a.perda)[0];const ra=rankAss('camp',O).find(a=>top.src.includes(a.m));const ta=tafAtual();
+ else{const top=[...P.secs].sort((a,b)=>b.perda-a.perda)[0];const ra=rankAss('camp',O).find(a=>top.src.includes(PAI[a.m]||a.m));const ta=tafAtual();
   h+=`<section class="card hero h-${P.st}"><div class="hrow"><b>GCM Campinas</b><span>prova ${fmtD(D.cfg.datas.camp||t)} · ${dias(D.cfg.datas.camp)}</span></div>
   <div class="big"><span class="n">${br(P.mid)}</span><span class="of">de ${P.c.total} pontos<br>nota projetada</span></div>${track(P)}
   <div class="lg"><span>pior caso <b>${Math.round(P.lo)}</b></span><span>melhor caso <b>${Math.round(P.hi)}</b></span><span>mínimo da prova <b>25</b></span></div>
@@ -273,6 +297,7 @@ function vPainel(){const O=obs(),t=today(),P=proj('camp',t,O);let h=demoBar();
   <div class="today"><small>Estude hoje</small><strong>${esc(top.n)}${ra?' · '+esc(ra.as):''}</strong><span>${esc(ra&&!top.nod?sugA(ra.p):sugM(top,P.c.banca))}</span></div>
   <p class="fine">TAF: ${ta.med!=null?`média atual <b class="${ta.low.length?'bad':ta.med>=50?'ok':'bad'}">${Math.round(ta.med)}</b> (mínimo 50)`:'ainda sem os 5 resultados'}. Nota final = prova + TAF.</p>
   <p class="fine">*Estimativa com base nos seus acertos recentes (mais peso para simulados e para os últimos 14 dias), comparada com a sua meta de ${P.corte} pontos. Não é garantia.${P.nod.length?` Sem dados em: ${P.nod.map(esc).join(', ')} (contando 50%).`:''}</p></section>`}
+ h+=planCard();
  h+=`<div class="minis">${['no','pc'].map(k=>{const Q=proj(k,t,O);return`<section class="card mini"><div class="t">${Q.c.curto}</div><div class="d">${dias(D.cfg.datas[k])}</div>${Q.vazio?`<div class="v">—</div><div class="r">sem dados</div>`:`<div class="v">${br(Q.mid)}<small> / ${Q.c.total}</small></div><div class="r">faixa ${Math.round(Q.lo)} a ${Math.round(Q.hi)} · meta ${Q.corte}</div><span class="pill ${Q.st}">${STL[Q.st]} · ${Math.round(Q.ch*100)}%</span>`}</section>`}).join('')}</div>`;
  if(!O.length)return h;
  const g7=acc(O,addD(t,-6),t),g7p=acc(O,addD(t,-13),addD(t,-7)),g30=acc(O,addD(t,-29),t),g30p=acc(O,addD(t,-59),addD(t,-30));
@@ -323,13 +348,15 @@ function vErros(){const cnt=m=>D.erros.filter(e=>e.m===m).length;const ms=['Toda
 function vAjustes(){return`<h1>Ajustes</h1><h2 style="margin-top:4px">Nota de corte estimada (sua meta)</h2><section class="card">${CK.map(k=>`<label class="row" style="margin-bottom:10px"><span>${CONC[k].nome}<small>${CONC[k].total} questões${k==='camp'?' · mínimo 25':''}</small></span><input data-cfg="corte.${k}" inputmode="numeric" pattern="[0-9]*" value="${esc(D.cfg.corte[k])}"></label>`).join('')}<p class="fine">Use a nota que você acha que vai ser o corte. A chance de passar é calculada contra ela.</p></section>
  <h2>Datas das provas</h2><section class="card">${CK.map(k=>`<label class="fl dt">${CONC[k].nome}<input type="date" data-cfg="datas.${k}" value="${esc(D.cfg.datas[k]||'')}"></label>`).join('')}</section>
  <h2>Meta semanal de questões</h2><section class="card"><label class="row"><span>Questões por semana</span><input data-cfg="meta" inputmode="numeric" pattern="[0-9]*" value="${esc(D.cfg.meta)}"></label></section>
+ <h2>Matérias</h2><section class="card"><p class="mute" style="margin:0 0 10px">Adicione matérias suas. Escolha em qual matéria da prova ela conta, para entrar na nota projetada.</p>${D.cfg.mats.length?D.cfg.mats.map(x=>`<div class="hi"><span class="t"><b>${esc(x.n)}</b><br><small class="mute">${x.pai?'conta como '+esc(x.pai):'só para acompanhar'}</small></span><button class="x" data-delmat="${esc(x.n)}" aria-label="Remover">×</button></div>`).join(''):''}<label class="fl" style="margin-top:8px">Nome da matéria<input id="nm" maxlength="40" placeholder="Ex.: Direito Penal"></label><label class="fl">Conta como<select id="np">${BASE.map(b=>`<option value="${esc(b)}">${esc(b)}</option>`).join('')}<option value="">Nenhuma (só acompanhar)</option></select></label><button class="btn" data-act="addmat">Adicionar matéria</button></section>
+ <h2>Lembrete diário</h2><section class="card"><label class="fl dt">Horário<input type="time" data-cfg="hora" value="${esc(D.cfg.hora)}"></label><a class="btn" href="${esc(gcal())}" target="_blank" rel="noopener">Criar lembrete no Google Agenda</a><p class="fine">Toque no botão, confira e toque em <b>Salvar</b> no Google Agenda. Pronto: todo dia, nesse horário, o celular mostra uma notificação automática, mesmo com o app fechado. Se não aparecer, no Google Agenda abra o evento → Editar → Adicionar notificação → “No horário do evento”.</p></section>
  <h2>Backup</h2><section class="card btns"><p class="mute" style="margin:0">Seus dados ficam só neste aparelho. Exporte um backup de vez em quando.</p><button class="btn" data-act="exp">Exportar backup (JSON)</button><button class="btn ghost" data-act="copy">Copiar backup</button><label class="btn ghost" for="imp">Importar backup<input type="file" id="imp" accept=".json,application/json" hidden></label><div id="cp"></div></section>
  <h2>Outros</h2><section class="card btns"><button class="btn ghost" data-act="demo">Carregar dados de exemplo</button><button class="btn danger" data-act="wipe">Apagar todos os dados</button></section>
  <p class="fine">Estrutura das provas: Campinas 50 questões (Português 12, Matemática e Raciocínio Lógico 6, Legislação Municipal 2, Específicos 30); Nova Odessa 40 (Português 10, Matemática 5, Informática 5, Específicos 20); PC SP Investigador 66 (Português 20, Lógica 6, Informática 10, Noções de Direito 30). Nas partes de Específicos e Direito, as duas matérias se ajudam (a outra conta com meio peso).</p>`}
 
 /* ---------- render ---------- */
 const VIEWS={painel:vPainel,lancar:vLancar,evolucao:vEvol,taf:vTaf,erros:vErros,ajustes:vAjustes};
-function render(){const v=VIEWS[location.hash.slice(1)]?location.hash.slice(1):'painel';for(const k of draws.keys())ro.unobserve(k);draws.clear();post=[];$('#main').innerHTML=VIEWS[v]();for(const a of document.querySelectorAll('nav a'))a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');post.forEach(f=>f());if(v!==lastView){window.scrollTo(0,0);lastView=v}preview()}
+function render(){syncMats();const v=VIEWS[location.hash.slice(1)]?location.hash.slice(1):'painel';for(const k of draws.keys())ro.unobserve(k);draws.clear();post=[];$('#main').innerHTML=VIEWS[v]();for(const a of document.querySelectorAll('nav a'))a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');post.forEach(f=>f());if(v!==lastView){window.scrollTo(0,0);lastView=v}preview()}
 addEventListener('hashchange',render);
 
 /* ---------- toast ---------- */
@@ -372,8 +399,11 @@ function demo(){let sd=11;const r=()=>(sd=sd*16807%2147483647)/2147483647;const 
 document.addEventListener('click',e=>{const el=e.target.closest('button,a');if(!el)return;
  if(el.dataset.lt){LT=el.dataset.lt;render();return}
  if(el.dataset.go){LT=el.dataset.go}
+ if(el.dataset.lm){F.m=el.dataset.lm;F.as='';LT='q';location.hash='#lancar';return}
+ if(el.dataset.delmat){const n=el.dataset.delmat,i=D.cfg.mats.findIndex(x=>x.n===n);if(i<0)return;const[it]=D.cfg.mats.splice(i,1);save();render();toast('Matéria removida (lançamentos antigos ficam salvos)',()=>{D.cfg.mats.splice(i,0,it)});return}
  if(el.dataset.hq){$('#hh').value=el.dataset.hq;return}
- const ch=el.closest('.chip');if(ch&&ch.parentElement.dataset.g){const g=ch.parentElement.dataset.g,v=ch.dataset.v;
+ const ch=el.closest('.chip');if(ch&&ch.parentElement.dataset.g){const g=ch.parentElement.dataset.g,v=ch.dataset.v,v0=v;
+  if(g==='pt'){const P=D.plano[today()],v=Number(v0);P.min=v;D.cfg.tempo=v;P.items=makePlan(v);P.done=[];save();render();return}
   if(g==='cm'){F.hide.has(v)?F.hide.delete(v):F.hide.add(v);render();return}
   F[g]=v;for(const b of ch.parentElement.children)b.setAttribute('aria-pressed',b===ch);
   if(g==='m'||g==='em'){const dl=$('#asl');if(dl)dl.innerHTML=asOpts(v);if(g==='m'&&$('#as')){$('#as').value='';F.as=''}}
@@ -383,13 +413,15 @@ document.addEventListener('click',e=>{const el=e.target.closest('button,a');if(!
  const a=el.dataset.act;if(!a)return;
  if(a==='demo'){if(D.blocos.some(b=>b.demo)){location.hash='#painel';return}demo();location.hash='#painel';render();toast('Exemplo carregado. Apague quando quiser.')}
  if(a==='undemo'){for(const k of['blocos','simulados','erros','taf','horas'])D[k]=D[k].filter(x=>!x.demo);save();render();toast('Exemplo apagado')}
+ if(a==='replan'){const P=D.plano[today()];P.items=makePlan(P.min);P.done=[];save();render();toast('Plano refeito')}
+ if(a==='addmat'){const n=$('#nm').value.trim().replace(/\s+/g,' '),pai=$('#np').value;if(!n)return bad('Digite o nome da matéria.','nm');if(MATS.some(m=>m.toLowerCase()===n.toLowerCase()))return bad('Essa matéria já existe.','nm');D.cfg.mats.push({n,pai});save();render();toast('Matéria adicionada')}
  if(a==='exp')exportar();
  if(a==='copy'){const s=bk();try{navigator.clipboard.writeText(s).then(()=>toast('Backup copiado. Cole em um arquivo ou mensagem para guardar.'),showCopy)}catch(x){showCopy()}}
  if(a==='wipe'){if(el.dataset.arm){const prev=D;D=norm(null);save();render();toast('Tudo apagado',()=>{D=prev})}else{el.dataset.arm=1;el.textContent='Toque de novo para confirmar';setTimeout(()=>{if(el.isConnected){delete el.dataset.arm;el.textContent='Apagar todos os dados'}},4000)}}
 });
 document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='fm')submit()});
 document.addEventListener('input',e=>{const t=e.target;if(t.getAttribute('aria-invalid'))t.removeAttribute('aria-invalid');if(t.id==='eq'){F.q=t.value;$('#el').innerHTML=errList();return}if(t.closest('#fm'))preview()});
-document.addEventListener('change',e=>{const t=e.target;if(t.id==='imp'&&t.files[0]){importar(t.files[0]);t.value='';return}const k=t.dataset.cfg;if(!k)return;const[a,b]=k.split('.');if(a==='meta'){const v=num(t.value);if(v>0){D.cfg.meta=Math.round(v)}else return toast('Digite um número maior que zero.')}else if(a==='corte'){const v=num(t.value);if(!(v>=0&&v<=CONC[b].total))return toast(`Digite de 0 a ${CONC[b].total}.`);D.cfg.corte[b]=Math.round(v)}else D.cfg.datas[b]=t.value;save();toast('Salvo')});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.pd){const P=D.plano[today()],id=t.dataset.pd;P.done=t.checked?[...new Set([...P.done,id])]:P.done.filter(x=>x!==id);save();render();return}if(t.id==='imp'&&t.files[0]){importar(t.files[0]);t.value='';return}const k=t.dataset.cfg;if(!k)return;const[a,b]=k.split('.');if(a==='meta'){const v=num(t.value);if(v>0){D.cfg.meta=Math.round(v)}else return toast('Digite um número maior que zero.')}else if(a==='corte'){const v=num(t.value);if(!(v>=0&&v<=CONC[b].total))return toast(`Digite de 0 a ${CONC[b].total}.`);D.cfg.corte[b]=Math.round(v)}else if(a==='hora'){if(!t.value)return;D.cfg.hora=t.value;save();render();toast('Horário salvo. Toque em Criar lembrete.');return}else D.cfg.datas[b]=t.value;save();toast('Salvo')});
 
 render();
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!window.claude)navigator.serviceWorker.register('sw.js').catch(()=>{});
